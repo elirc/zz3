@@ -117,3 +117,20 @@
   - `src/hooks/use-support-hub.ts`: verify mutations and invalidation target the right query keys.
   - `docs/learning/flow-traces.md`: verify the traces match real functions and files.
 - Stronger reviewer flag: docs that describe a generic architecture instead of the actual files that were built.
+
+## Reconciling the journal with the code in this clone
+
+The stages above record intent; this section records what a reviewer finds when checking them against the committed code. Line numbers refer to this clone.
+
+- **Demo session.** The journal treats the cookie session as a teaching shortcut. In code it is an unsigned JSON cookie (`src/lib/auth/session.ts:29-30`, `:49`) plus an open user-switch endpoint (`src/app/api/session/route.ts:38-43`). Record explicitly that every role check in the app is only as strong as this cookie.
+- **"Every mutating workflow uses a transaction."** True for `ticket-service.ts` (comment at `:904-905`), but the guard-and-load phase is outside each transaction, and `sla-job-service.ts` writes without one.
+- **Reassignment restricted to leads and managers.** True for `POST /assign` (`ticket-service.ts:790`); not true for `PATCH /api/tickets/[ticketId]`, which accepts `assigneeId` and `queueId` from agents (`:403`, `:427-428`).
+- **SLA pause behavior.** States become `PAUSED`, but deadlines are never extended and `accumulatedPauseMs` never grows (`src/services/sla-service.ts:77-83`).
+- **Customer portal.** Ticket-level ownership is enforced (`src/lib/permissions/policies.ts:41-54`), but customer replies move tickets to `WAITING_ON_CUSTOMER` (`ticket-service.ts:571-572`), customers receive escalation details (`:216-223`), and `/api/bootstrap` returns the requester directory to them (`src/app/api/bootstrap/route.ts:21-34`).
+- **UI slice.** `src/hooks/use-support-hub.ts` has no create-ticket helper, and saved views apply only `filters.search` (`src/components/support-hub-client.tsx:223-229`).
+
+### Exercises
+
+1. **Goal:** write the missing decision record. **Check:** add a decision block comparing signed-cookie sessions, server-side sessions and an auth provider, state the choice for production, and list the files that change.
+2. **Goal:** grade the slices. **Check:** for each slice's reviewer focus, mark holds / partially holds / fails with a file and line.
+3. **Goal:** plan the hardening slice. **Check:** draft a slice covering the session fix, the reassignment bypass, the reply-status inversion and pause accounting, with one "stronger reviewer flag" per item.

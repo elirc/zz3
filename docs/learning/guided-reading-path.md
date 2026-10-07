@@ -83,3 +83,13 @@
 **What to look for:** Queue ownership, SLA policy setup, escalated incident data, and customer portal requester alignment.
 **What to trace:** It writes into the models declared in `prisma/schema.prisma`; the UI and APIs then read that same shape through repositories.
 **What a junior would likely miss:** Seed data is a teaching tool; good seeds reveal the intended workflows and edge cases.
+
+## Goal/Check exercises for the reading path
+
+Do these after the matching steps; each Check is something you can observe.
+
+1. **Goal:** confirm the route shape. **Check:** open all 11 files under `src/app/api` and verify each calls `requireRouteSession()` before `parseJson()`, except `GET /api/session`, which never requires a session (`src/app/api/session/route.ts:12-36`).
+2. **Goal:** find the identity source. **Check:** from any guard in `src/lib/permissions/policies.ts`, follow `session` back to `src/lib/auth/session.ts:29-30` and write one sentence on why that line determines the strength of every guard.
+3. **Goal:** compare two paths to the same field. **Check:** list the guard each of `reassignTicket` (`src/services/ticket-service.ts:790`) and `updateTicketMetadata` (`:403`) applies before changing `assigneeId`; they differ.
+4. **Goal:** trace SLA state. **Check:** move a seeded ticket to `PENDING` and back to `OPEN`; record `sla.isPaused` after each call and compare `resolutionDueAt` before and after (unchanged).
+5. **Goal:** read the seed critically. **Check:** note that `prisma/seed.ts:13-31` deletes every table first, and decide what a safe re-seed strategy for a shared database would be.

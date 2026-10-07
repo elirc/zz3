@@ -55,3 +55,19 @@
 - What it calls: `src/lib/http/route-helpers.ts`, `src/lib/validation/ticket-schemas.ts`, and `src/services/ticket-service.ts`.
 - What would break or become insecure if this file were wrong: Internal notes could bypass the validation or authz boundary.
 - What a junior engineer would likely miswrite here: Trusting the route body and skipping the centralized note permission check in the service.
+
+## Weaknesses present today in the load-bearing set
+
+Confirmed by reading this clone; see `docs/architecture/*.md` for the full findings.
+
+- `src/lib/auth/session.ts`: the cookie is trusted without a signature (`:29-30`); every other file's authorization inherits that weakness.
+- `src/lib/permissions/policies.ts`: guards are role-only; no queue scoping for internal users (`:41-44`).
+- `src/services/ticket-service.ts`: `updateTicketMetadata` lets agents change assignee and queue (`:403`, `:427-428`); `addPublicReply` sets `WAITING_ON_CUSTOMER` on customer replies (`:571-572`); same-status `ESCALATED` transitions duplicate escalations (`:763-773`).
+- `src/services/sla-service.ts`: pause time is never accumulated (`:77-83`).
+- `src/repositories/ticket-repository.ts`: the detail include pulls full `User` rows for every author (`:28-41`).
+- `src/app/api/bootstrap/route.ts`: requester directory returned to every role (`:21-34`).
+
+### Exercises
+
+1. **Goal:** rank by blast radius. **Check:** order the files above by how many endpoints a bug in each would affect; `session.ts` (all 11 route files) should lead.
+2. **Goal:** add one regression test per weakness. **Check:** for each bullet, name the test file you would add it to and the single assertion that would fail today.
